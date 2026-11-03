@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Blocks commits that add sensitive content to this public repository.
+# Enable once per clone:  git config core.hooksPath .githooks
+set -euo pipefail
+exec python3 "$(git rev-parse --show-toplevel)/scripts/check-public-safe.py" --staged

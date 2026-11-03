@@ -1,0 +1,24 @@
+name: public-safe
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan for sensitive content
+        env:
+          # Newline-separated private terms, stored as a repository secret.
+          PUBLIC_SAFE_TERMS: ${{ secrets.PUBLIC_SAFE_TERMS }}
+          # Fail if the secret is missing, except on fork PRs (secrets are not passed to them).
+          PUBLIC_SAFE_REQUIRE_TERMS: ${{ github.event.pull_request.head.repo.fork == true && '0' || '1' }}
+        run: python3 scripts/check-public-safe.py --all

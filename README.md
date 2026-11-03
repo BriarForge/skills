@@ -29,3 +29,8 @@ ln -s "$PWD/skills/dev-grill-spec-driven" ~/.codex/skills/dev-grill-spec-driven
 ## License
 
 MIT, see [LICENSE](LICENSE). Skills adapted from other projects keep their original notices.
+
+## Contributing
+
+This repo is public. Read [AGENTS.md](AGENTS.md) first, enable the safety hook with
+`git config core.hooksPath .githooks`, and never commit with `--no-verify`.
