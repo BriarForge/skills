@@ -36,6 +36,8 @@ phone numbers, private IPs, and a list of private terms. The private-terms list 
 **not** in this repo. It is read from `~/.config/briarforge/private-terms.txt`
 locally and from the `PUBLIC_SAFE_TERMS` repository secret in CI. Never copy those
 terms into any file here, including this one.
+After changing the local list, run `scripts/sync-private-terms.sh` to update the
+CI secret.
 
 1. Enable the hook once per clone:
    ```bash
