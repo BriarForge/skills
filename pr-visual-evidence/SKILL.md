@@ -1,7 +1,7 @@
 ---
 name: pr-visual-evidence
-description: Open a pull request or issue whose purpose a maintainer can see at a glance - reproduce the problem, capture "before" screenshots (or an event log when the bug is a timing race), crop them to what matters and blur anything private, host the images so GitHub renders them inline (an assets branch with commit-pinned raw URLs, since gh cannot upload attachments), capture the same views "after" the fix, check every image link loads, and write the description around the pictures. Use when opening or updating a PR or issue for a visible bug, a UI change, desktop/window-manager behaviour, or any change that is easier to show than to describe; when the user says "use screenshots in the PR", "show the bug", "before and after", or "make the PR clearer".
-version: 1.0.0
+description: Open a pull request or issue whose purpose a maintainer can see at a glance - reproduce the problem, capture "before" screenshots (or an event log when the bug is a timing race), crop them to what matters and blur anything private, get them into the post (`gh --attach` where available, else an assets branch with commit-pinned raw URLs), capture the same views "after" the fix, check every image link loads, and write the description around the pictures. Use when opening or updating a PR or issue for a visible bug, a UI change, desktop/window-manager behaviour, or any change that is easier to show than to describe; when the user says "use screenshots in the PR", "show the bug", "before and after", or "make the PR clearer".
+version: 1.1.0
 author: Claude Code (Opus 5.5) for McoreD
 license: MIT
 
@@ -83,20 +83,33 @@ customer data, other projects.
 - For a demo of the fixed build, prefer a throwaway workspace with empty terminals or
   dummy data, so there is nothing to blur.
 
-### 4. Host the images
+### 4. Get the images into the post
 
-`gh` cannot upload attachments to a PR or issue; only the web UI can. To embed images
-from the command line, host them yourself:
+**First choice: `gh --attach`** (gh 2.105 and later; check with `gh pr create --help |
+grep attach`). `gh pr create`, `gh issue create`, `gh pr comment`, `gh issue comment`
+and `gh pr edit` upload images and videos to GitHub's own asset storage:
 
-- Push them to a dedicated branch of **your fork** (for example `issue-assets`), not to
-  the PR branch, so the PR diff stays code only.
-- Link them with a **commit-pinned** raw URL:
-  `https://raw.githubusercontent.com/<you>/<repo>/<commit-sha>/<path>.png`. A branch
-  URL breaks when the branch moves; a commit URL does not.
-- Never delete that assets branch later: merged PRs and closed issues keep pointing at it.
+```bash
+gh pr create --title "..." --body-file pr.md \
+  --attach './before-switch.png#The bar says tab 1, the desktop is empty' \
+  --attach './after-switch.png#After: the tab's windows show'
+```
 
-`scripts/host-images.sh` pushes a folder of images to such a branch and prints the
-pinned URLs, then checks that each returns HTTP 200.
+- Reference each image in the body where it belongs, as `![caption](./before-switch.png)`
+  (paths relative to the `--body-file`); gh rewrites those references to the uploaded
+  asset. An attachment the body doesn't reference is appended at the end.
+- Alt text goes after `#` in the `--attach` path; a reference already in the body keeps
+  its own. Up to 50 files per command.
+- If some uploads fail, the PR is still created with the rest and gh exits non-zero:
+  check the printed URL and the page.
+
+**Fallback, for older gh or other hosts: an assets branch.** Push the images to a
+dedicated branch of **your fork** (for example `issue-assets`), not to the PR branch, so
+the PR diff stays code only, and link them by a **commit-pinned** raw URL:
+`https://raw.githubusercontent.com/<you>/<repo>/<commit-sha>/<path>.png`. A branch URL
+breaks when the branch moves; a commit URL does not. Never delete that branch later:
+merged PRs and closed issues keep pointing at it. `scripts/host-images.sh` does this and
+checks each link returns HTTP 200.
 
 ### 5. Capture "after"
 
@@ -129,7 +142,7 @@ commit messages and attribution.
 
 ### 7. Check before you send
 
-- [ ] Every image URL returns 200 (the script checks this; re-check after editing).
+- [ ] Every image renders: no failed `--attach` upload, or every assets-branch URL returns 200.
 - [ ] Every image is cropped, blurred where needed, and looked at by eye.
 - [ ] Each "before" has a matching "after", or the description says why not.
 - [ ] Captions state what to notice, not just "screenshot".
