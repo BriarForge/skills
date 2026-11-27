@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Fallback for gh without --attach (older than 2.105): push images to an assets
+# For when gh --attach can't be used (a PR from a fork into a repo you can't write
+# to, or gh older than 2.105): push images to an assets
 # branch of your fork and print commit-pinned raw URLs as Markdown, so a PR or
-# issue body can embed them. With a current gh, use `gh pr create --attach` instead.
+# issue body can embed them. On a repo you can write to, use `gh --attach` instead.
 #
 #   assets-branch-fallback.sh <owner/repo> <branch> <subdir> <image>...
 #   assets-branch-fallback.sh you/project issue-assets fix-123 before.png after.png

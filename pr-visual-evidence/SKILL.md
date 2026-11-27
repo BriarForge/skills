@@ -1,7 +1,7 @@
 ---
 name: pr-visual-evidence
-description: Open a pull request or issue whose purpose a maintainer can see at a glance - reproduce the problem, capture "before" screenshots (or an event log when the bug is a timing race), crop them to what matters and blur anything private, attach them to the post with GitHub's own uploads (`gh --attach`; an assets branch of your fork only as a fallback for old gh), capture the same views "after" the fix, check every image link loads, and write the description around the pictures. Use when opening or updating a PR or issue for a visible bug, a UI change, desktop/window-manager behaviour, or any change that is easier to show than to describe; when the user says "use screenshots in the PR", "show the bug", "before and after", or "make the PR clearer".
-version: 1.1.0
+description: Open a pull request or issue whose purpose a maintainer can see at a glance - reproduce the problem, capture "before" screenshots (or an event log when the bug is a timing race), crop them to what matters and blur anything private, attach them with GitHub's own uploads (`gh --attach`) where you have write access, or an assets branch of your fork for PRs into repos you can't write to, capture the same views "after" the fix, check every image link loads, and write the description around the pictures. Use when opening or updating a PR or issue for a visible bug, a UI change, desktop/window-manager behaviour, or any change that is easier to show than to describe; when the user says "use screenshots in the PR", "show the bug", "before and after", or "make the PR clearer".
+version: 1.2.0
 author: Claude Code (Opus 5.5) for McoreD
 license: MIT
 
@@ -85,7 +85,14 @@ customer data, other projects.
 
 ### 4. Get the images into the post
 
-**Default: GitHub's own attachments, through `gh --attach`** (gh 2.105 and later; check with `gh pr create --help |
+**Which way applies.** `gh --attach` uploads into the target repository, so it needs
+**write access there**: it works on your own repos and ones you're a collaborator on,
+but a PR or comment **from your fork into someone else's repository** fails with
+"attaching files requires write access to the repository". For those, use the assets
+branch below. Check before writing the body: `gh repo view <owner>/<repo> --json
+viewerPermission` (`WRITE`, `MAINTAIN` or `ADMIN` means attach works).
+
+**Default, where you have write access: GitHub's own attachments, through `gh --attach`** (gh 2.105 and later; check with `gh pr create --help |
 grep attach`). `gh pr create`, `gh issue create`, `gh pr comment`, `gh issue comment`
 and `gh pr edit` upload images and videos to GitHub's own asset storage:
 
@@ -103,7 +110,7 @@ gh pr create --title "..." --body-file pr.md \
 - If some uploads fail, the PR is still created with the rest and gh exits non-zero:
   check the printed URL and the page.
 
-**Fallback, only when gh has no `--attach` (older than 2.105): an assets branch of your fork.** Never use a third-party image host. Push the images to a
+**Otherwise (a PR from a fork into another owner's repo, or gh older than 2.105): an assets branch of your fork.** Never use a third-party image host. Push the images to a
 dedicated branch of **your fork** (for example `issue-assets`), not to the PR branch, so
 the PR diff stays code only, and link them by a **commit-pinned** raw URL:
 `https://raw.githubusercontent.com/<you>/<repo>/<commit-sha>/<path>.png`. A branch URL
@@ -170,8 +177,8 @@ After opening, open the PR page once and confirm the images render.
 - `scripts/crop-blur.sh <in.png> <out.png> <WxH+X+Y crop> [<WxH+X+Y keep-sharp>]`:
   crop to a region; with a second geometry, keep only that sub-region sharp and blur
   the rest of the crop. Needs ImageMagick 7 (`magick`).
-- `scripts/assets-branch-fallback.sh <owner/repo> <branch> <subdir> <image>...`: only when
-  `gh --attach` isn't available. Push images to an
+- `scripts/assets-branch-fallback.sh <owner/repo> <branch> <subdir> <image>...`: when `gh --attach` can't
+  be used (no write access to the target repo, or an old gh). Push images to an
   assets branch of your fork in a temporary clone, print commit-pinned raw URLs as
   Markdown, and check each returns 200. Needs `git` and `curl`, with push access
   through your usual credentials.
