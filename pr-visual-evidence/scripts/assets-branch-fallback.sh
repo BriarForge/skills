@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Push images to an assets branch of your fork and print commit-pinned raw URLs as
-# Markdown, so a PR or issue body made with `gh` can embed them.
+# Fallback for gh without --attach (older than 2.105): push images to an assets
+# branch of your fork and print commit-pinned raw URLs as Markdown, so a PR or
+# issue body can embed them. With a current gh, use `gh pr create --attach` instead.
 #
-#   host-images.sh <owner/repo> <branch> <subdir> <image>...
-#   host-images.sh you/project issue-assets fix-123 before.png after.png
+#   assets-branch-fallback.sh <owner/repo> <branch> <subdir> <image>...
+#   assets-branch-fallback.sh you/project issue-assets fix-123 before.png after.png
 #
 # The branch holds only images (it is created as an orphan if missing), so PR
 # branches stay code only. Never delete it: merged PRs keep pointing at it.
