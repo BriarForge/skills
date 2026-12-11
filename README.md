@@ -6,6 +6,7 @@ agents that load skills from a folder.
 | Skill | What it does |
 |---|---|
 | [`dev-grill-spec-driven`](dev-grill-spec-driven/SKILL.md) | Grill the user until every design decision is settled, then build the feature through spec-driven development (requirements, plan, validation, implement, merge). |
+| [`grow-together`](grow-together/SKILL.md) | Build on a fast-moving upstream through your own small patched fork: patch it, pin your product to the commit, keep up with releases, offer patches back upstream, and drop them once upstream has them. |
 | [`research-dogfood`](research-dogfood/SKILL.md) | Exploratory QA of a web app: plan, explore, collect evidence, write a bug report. |
 | [`scaffold-delegate`](scaffold-delegate/SKILL.md) | A frontier coordinator scaffolds compiling stubs and frozen tests; weaker coding agents (MiniMax M3, Sonnet, Haiku, ...) fill in bodies; a mechanical gate and diff review accept or escalate each unit. |
 | [`pr-visual-evidence`](pr-visual-evidence/SKILL.md) | Open a PR or issue a maintainer understands at a glance: reproduce, capture cropped and redacted before/after screenshots (or an event log for timing bugs), attach them with `gh --attach`, and write the description around them. |
