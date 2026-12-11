@@ -5,7 +5,7 @@
 ```markdown
 # Our patches on <project>
 
-Base: upstream `<tag>` (`<sha>`). The product builds branch `<branch>` as `<version>+fork.<N>`.
+Base: upstream `<tag>` (`<sha>`). The product builds branch `<branch>` as `<version>+<org>.<N>` (e.g. `1.4.2+kovaforge.1`).
 Check this list against the branch: `git log --no-merges <tag>..<branch>`.
 
 | # | Where | What was wrong | Our issue | Commits | Upstream |
