@@ -5,6 +5,7 @@ agents that load skills from a folder.
 
 | Skill | What it does |
 |---|---|
+| [`desktop-native-ui`](desktop-native-ui/SKILL.md) | Build calm, uncluttered, native-quality desktop apps across Avalonia UI, Rust (GPUI or Tauri), SwiftUI, and cross-platform toolkits, with semantic tokens, keyboard-first interaction, and a pre-delivery review checklist. |
 | [`dev-grill-spec-driven`](dev-grill-spec-driven/SKILL.md) | Grill the user until every design decision is settled, then build the feature through spec-driven development (requirements, plan, validation, implement, merge). |
 | [`grow-together`](grow-together/SKILL.md) | Build on a fast-moving upstream through your own small patched fork: patch it, pin your product to the commit, keep up with releases, offer patches back upstream, and drop them once upstream has them. |
 | [`research-dogfood`](research-dogfood/SKILL.md) | Exploratory QA of a web app: plan, explore, collect evidence, write a bug report. |
