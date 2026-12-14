@@ -1,7 +1,7 @@
 ---
 name: grow-together
 description: Use at the start of every repository session to pull from the tracked upstream before work. For dependency fixes, check upstream, patch a fork, record each patch, pin the product, test it, and offer reusable changes upstream. Use for fork maintenance, upgrades, and requests to grow together or fix the framework.
-version: 1.1.0
+version: 1.1.1
 author: McoreD
 license: MIT
 
@@ -32,8 +32,9 @@ git rev-list --left-right --count HEAD...@{upstream}
   matching branch explicitly, for example `git pull --no-rebase --ff-only upstream main`
   on a branch that mirrors upstream main. Never guess a branch or pull main into a topic.
 - A fork can track its own branch on `origin` and also have a separate `upstream`
-  remote. Fetch that remote and its release tags before work with
-  `git fetch upstream --tags`. Follow the fork's merge or release policy for integration.
+  remote. Run `git fetch --no-tags upstream` and inspect releases with
+  `git ls-remote --tags --refs upstream` so a same-name tag cannot replace a local tag.
+  Follow the fork's merge or release policy for integration.
   Keep exact dependency pins until the upgrade is tested.
 - The second count must be zero. The first counts local commits. For an explicit
   pull without tracking, compare with `FETCH_HEAD` before the next fetch.
