@@ -1,7 +1,7 @@
 ---
 name: grow-together
-description: Build on a fast-moving upstream through your own patched fork instead of working around it - decide whether a bug, missing feature or slow path belongs in the dependency, patch the fork one commit per fix with a patch ledger, pin your product to an exact commit, keep the fork current with each upstream release, offer the patches back as upstream pull requests, and drop each patch once upstream has it. Use when the cause of a problem is in a framework, library or toolkit you depend on; when setting up or maintaining a fork; moving a dependency pin; updating a fork to a new upstream version; preparing a patch for upstream; or when the user says "grow together", "fix the framework", "patch it in our fork" or "send it upstream".
-version: 1.0.0
+description: Use at the start of every repository session to pull from the tracked upstream before work. For dependency fixes, check upstream, patch a fork, record each patch, pin the product, test it, and offer reusable changes upstream. Use for fork maintenance, upgrades, and requests to grow together or fix the framework.
+version: 1.1.0
 author: McoreD
 license: MIT
 
@@ -12,6 +12,34 @@ metadata:
 ---
 
 # grow-together
+
+## Start every session with a pull
+
+Before planning, editing, or building, update each checkout you will use. Repeat this
+when resuming work in a new session. Check the branch, its tracking branch and the
+working tree first.
+
+```sh
+git status --short --branch
+git branch -vv
+git remote -v
+git pull --no-rebase --ff-only
+git rev-list --left-right --count HEAD...@{upstream}
+```
+
+- The pull uses the current branch's configured upstream. Verify it is the intended
+  source first. If tracking is missing, use the repository's documented remote and
+  matching branch explicitly, for example `git pull --no-rebase --ff-only upstream main`
+  on a branch that mirrors upstream main. Never guess a branch or pull main into a topic.
+- A fork can track its own branch on `origin` and also have a separate `upstream`
+  remote. Fetch that remote and its release tags before work with
+  `git fetch upstream --tags`. Follow the fork's merge or release policy for integration.
+  Keep exact dependency pins until the upgrade is tested.
+- The second count must be zero. The first counts local commits. For an explicit
+  pull without tracking, compare with `FETCH_HEAD` before the next fetch.
+- Preserve local work. If another writer is active, the checkout is detached, the
+  source is unclear, or the pull fails, report the reason and coordinate before editing.
+  Never auto-stash, discard edits, rebase, or force a merge to make the pull succeed.
 
 An upstream that moves fast is worth using, and it will not move on your schedule. Waiting
 for it stalls your product. Working around it piles up code you have to keep forever.
