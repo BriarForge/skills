@@ -1,7 +1,7 @@
 ---
 name: grow-together
 description: Use at the start of every repository session to pull from the tracked upstream before work. For dependency fixes, check upstream, patch a fork, record each patch, pin the product, test it, and offer reusable changes upstream. Use for fork maintenance, upgrades, and requests to grow together or fix the framework.
-version: 1.1.1
+version: 1.2.0
 author: McoreD
 license: MIT
 
@@ -170,6 +170,14 @@ For every patch that could help others, prepare the upstream contribution:
 6. Record the branch or PR link in the ledger, answer review comments, and when it ships
    in a release, drop your patch on the next upgrade.
 
+Some upstreams do not take outside pull requests. Issues are fine: grow together
+through their intake instead. File the issue with the problem, how to reproduce it,
+and a link to the patch commit or branch in your fork so they can take it, adapt it
+or ignore it with full information. Record the issue link in the ledger in place of
+the PR link, keep the patch replaying on each release, and drop it when a release
+contains the fix, whoever wrote the final version. Do not open a PR against a
+no-PRs policy to get attention; the issue plus a working patch is the contribution.
+
 Not everything belongs upstream. Mark product-specific patches "not proposed" and say why,
 so nobody has to work it out again.
 
@@ -177,7 +185,7 @@ so nobody has to work it out again.
 
 - The fix is one commit with tests in the fork, with a ledger row.
 - The product pins that exact commit, and a test proves it is the copy being built.
-- Upstream status is recorded: PR link, branch ready, not proposed (why), or fixed in a
+- Upstream status is recorded: PR link, issue link (no-PRs upstream), branch ready, not proposed (why), or fixed in a
   release.
 - Your report says what was checked, on which platforms, and what was not.
 
