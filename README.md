@@ -11,6 +11,7 @@ agents that load skills from a folder.
 | [`research-dogfood`](research-dogfood/SKILL.md) | Exploratory QA of a web app: plan, explore, collect evidence, write a bug report. |
 | [`scaffold-delegate`](scaffold-delegate/SKILL.md) | A frontier coordinator scaffolds compiling stubs and frozen tests; weaker coding agents (MiniMax M3, Sonnet, Haiku, ...) fill in bodies; a mechanical gate and diff review accept or escalate each unit. |
 | [`pr-visual-evidence`](pr-visual-evidence/SKILL.md) | Open a PR or issue a maintainer understands at a glance: reproduce, capture cropped and redacted before/after screenshots (or an event log for timing bugs), attach them with `gh --attach`, and write the description around them. |
+| [`continuous-codebase-audit`](continuous-codebase-audit/SKILL.md) | Read every code file, fix and commit each broken, inconsistent, inefficient or unneeded thing, then start another audit pass and keep going until stopped. No sub-agents. |
 | [`research-security-audit`](research-security-audit/SKILL.md) | Source-grounded security audit of a codebase, with validated findings and a coverage ledger. |
 
 ## Install
