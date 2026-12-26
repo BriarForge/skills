@@ -1,7 +1,7 @@
 ---
 name: blood-animations
 description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech, blood-code, blood-icons) achieve their effects, including full-app theme transformations, animated icon fills, and skip/reduced-motion contracts for long sequences, or whether an effect belongs on desktop, web, or shared code.
-version: 1.4.0
+version: 1.4.1
 author: McoreD
 license: MIT
 
@@ -472,13 +472,14 @@ their exact curves. Seen working on Linux; Windows and macOS are not tried yet.
 It is not in a tag yet, so pin both packages to one commit in `package.blood`:
 
 ```blood
-Dep { name: "blood_icons", source: .Git { url: "https://github.com/ShareX/blood-icons", rev: "37f59f2afc016d611b1632cdb8ed94a57e10ec71", path: "." } }
-Dep { name: "blood_icons_desktop", source: .Git { url: "https://github.com/ShareX/blood-icons", rev: "37f59f2afc016d611b1632cdb8ed94a57e10ec71", path: "desktop" } }
+Dep { name: "blood_icons", source: .Git { url: "https://github.com/ShareX/blood-icons", rev: "c7cb2ade92c5731672fca682523116a7367454f9" } }
+Dep { name: "blood_icons_desktop", source: .Git { url: "https://github.com/ShareX/blood-icons", rev: "c7cb2ade92c5731672fca682523116a7367454f9", path: "desktop" } }
 ```
 
 It also pins `pkg/svg` and `pkg/motion` from
 [ShareX/blood](https://github.com/ShareX/blood). Keep the app's own `ui` and
-`svg` pins on the same toolkit commit as `desktop/package.blood`.
+`svg` pins on the same toolkit commit as `desktop/package.blood`. Two
+different commits fail with `svg 0.1.0 is pinned twice with different rev`.
 
 ```blood
 let renderer = blood_icons_desktop.renderer_new()
