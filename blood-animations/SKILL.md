@@ -1,7 +1,7 @@
 ---
 name: blood-animations
 description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech, blood-code, blood-icons) achieve their effects, including full-app theme transformations, animated icon fills, and skip/reduced-motion contracts for long sequences, or whether an effect belongs on desktop, web, or shared code.
-version: 1.3.0
+version: 1.3.1
 author: McoreD
 license: MIT
 
@@ -338,6 +338,7 @@ changes. Its Blood Mode switch is the pattern to steal:
 
 ## Icon fill / fluid level animation (blood-icons pattern)
 
+[ShareX/blood-icons](https://github.com/ShareX/blood-icons), our fork of
 [decocereus/blood-icons](https://github.com/decocereus/blood-icons): 2,234
 animated SVG icons, Blood renders the SVG, plain CSS animates, zero JS.
 The reusable mechanics:
@@ -377,13 +378,22 @@ The reusable mechanics:
 
 Default icon set for Blood web apps. 2,231 Lucide icons plus 3 originals
 (`agents`, `mac-mini`, `mac-studio`), Blood renders SVG, CSS animates,
-zero JS, no runtime deps. Pin the version; upstream takes bug reports,
-not PRs.
+zero JS, no runtime deps. Pin the version.
+
+**Always use the fork, [ShareX/blood-icons](https://github.com/ShareX/blood-icons)**,
+for installs, reading source and changes. The original,
+decocereus/blood-icons, takes bug reports but not PRs, so changes live in
+the fork; pull new upstream releases into it. Keep `LICENSE` and `NOTICE`
+(MIT, plus Lucide ISC and Feather MIT) when redistributing.
+
+**Desktop apps:** `v0.1.1` is web only (SVG plus CSS). A native renderer for
+`pkg/ui` windows is planned in the fork; until its README documents desktop
+use, do not assume it exists.
 
 Install and first icon:
 
 ```sh
-blood pkg add github:decocereus/blood-icons@v0.1.1 --name=blood_icons
+blood pkg add github:ShareX/blood-icons@v0.1.1 --name=blood_icons
 ```
 
 ```blood

@@ -43,7 +43,8 @@ leech and bloodshot are the [desktop] references; bones-games-engine claims
   in at 2.4 s). Escape skips, Reduce Motion skips entirely, Settings can
   turn it off or replay it. macOS app wrapper in `native/mac/`, but the app
   itself is web/Wasm. See SKILL.md transformation pattern.
-- [decocereus/blood-icons](https://github.com/decocereus/blood-icons) [web] —
+- [ShareX/blood-icons](https://github.com/ShareX/blood-icons) [web], the fork to
+  use, from [decocereus/blood-icons](https://github.com/decocereus/blood-icons):
   2,234 animated SVG icons written in Blood (2,231 Lucide + 3 originals),
   0 stars at snapshot, v0.1.1. Blood renders SVG, plain CSS animates, no JS
   or runtime deps. Red liquid sits inside each outline and sloshes/rises on
@@ -196,7 +197,7 @@ as repos:
 Bloodshot is the only animation repo with real traction at snapshot. Most
 impressive community effects: nearbycoder's trio (blood-of-duty, only-blood,
 blood-studios), kvvasuu/blood-bath for pure fluid spectacle, wlkr-si/dapple
-for text/glass, leech for native UI, decocereus/blood-code + blood-icons +
-blood-mono for a full product design system with a theme transformation. Dominant architecture: Blood simulation
+for text/glass, leech for native UI, decocereus/blood-code + blood-icons
+(use the ShareX/blood-icons fork) + blood-mono for a full product design system with a theme transformation. Dominant architecture: Blood simulation
 to WebAssembly, WGSL/GLSL/WebGL rendering, procedural everything, synthesized
 sound, no asset files.
