@@ -1,7 +1,7 @@
 ---
 name: blood-animations
-description: Master animation and visual effects in Blood (anomalyco/blood): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech) achieve their effects.
-version: 1.0.0
+description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech) achieve their effects, or whether an effect belongs on desktop, web, or shared code.
+version: 1.1.0
 author: McoreD
 license: MIT
 
@@ -22,6 +22,46 @@ upstream skill first: `skills/blood/SKILL.md` in
 
 Inner loop: edit, `blood test`. Finish gate once: `blood check` + `blood lint`
 (+ `blood build` for binaries).
+
+This skill covers both targets. Blood compiles to native code and to
+WebAssembly, and the animation core is shared; the host around it is not.
+Decide the target first, then read that section. Verified against upstream
+`docs/targets.md`, `docs/guide/ui.md`, `pkg/ui/README.md` and
+`pkg/ui/web/README.md` at the Dec 2026 snapshot (toolchain 0.0.21 installed,
+upstream checkout 0.0.23); anything not verified there is marked unverified.
+
+## Desktop or web: decision table
+
+| Question | Native desktop (`pkg/ui`) | Web (Wasm + browser) |
+|---|---|---|
+| Entry | `ui.run` (1 window), `ui.app.run`, `ui.app.Runner` (multi-window), low-level `ui.Scene` + `ui.Window` | `ui.App<Msg>` via `ui.web.Surface<Msg>` + `pkg/ui/web/js` host, or hand-rolled JS host around a Wasm kernel |
+| Renderer | GPU native: Metal (macOS), wgpu/Vulkan (Linux), Direct3D 12 (Windows) | `ui.web` host: WebGPU with shared WGSL, Canvas 2D fallback; or your own WebGPU/WebGL/Canvas 2D in JS |
+| Build | `blood build app.main -o app` (add `--target macos-arm64` / `linux-x64` / `windows-x64` to cross-compile) | `blood build app --cdylib --target wasm32-unknown-unknown -o app.wasm` (needs `wasm-ld`) |
+| Ship | One native binary per OS/arch; installers, signing, auto-update are your problem | Static files: HTML + JS + `.wasm`; any static host/CDN; instant updates, cache-bust the wasm |
+| Bundle budget | Binary size barely matters; leech/bloodshot class is ~1.5-5 MB | Every KB is download: showcases run 34 KB (bloom) to ~336 KB (blood-of-duty); gzip/brotli the wasm, procedural assets, no asset files |
+| Input | Mouse (left/right/middle to `v.on_input`), keyboard, IME, screen reader (not Linux) | Pointer Events (mouse/touch/pen unified), keyboard, DOM editor bridge for text/IME; touch has no hover |
+| Resize/DPR | Host display link, window scale factor; `v.vp()` cheap, `v.width()` rebuilds | ResizeObserver + `devicePixelRatio` (host caps scale at 3); canvas backing store = CSS size x DPR |
+| Reduced motion | `ui.MotionPref` via `Scene.prefer` | Host reads `matchMedia('(prefers-reduced-motion: reduce)')` and passes it in; also honour it in JS effects |
+| Files/system | Real filesystem, dialogs/notifications/clipboard via `ui.desktop` (Linux `Unsupported`, Windows partial) | Sandboxed: no filesystem, fetch/CORS rules, clipboard/file APIs need user gesture + permission |
+| Threads | Real threads/tasks | One thread in Wasm (`Tasks.width() == 1`, PoolTasks inline); Web Workers are separate Wasm instances, message-passing only |
+| Best for | Tools, disk/file apps, long sessions, offline, GPU materials, tray/hotkeys | Demos, games, shareable links, X-post-playable effects, zero-install |
+| Watch out | Windows experimental, Linux host deps, per-OS shader dialects for custom materials | WebGPU not in every browser (Canvas 2D fallback required), tab throttling/background rAF stops, mobile GPU/thermal limits |
+
+Shared code (write once, both targets): simulation/integrator, springs and
+easing, particle/fluid state, procedural generation, sound synthesis,
+deterministic seeds, layout maths in points, tests. Keep it in a plain
+package with no `ui` dep so it builds for native and `wasm32-unknown-unknown`
+unchanged, and unit-test it headless.
+
+What does not transfer: entry point and host loop, renderer/shader dialect
+(Metal/WGSL-wgpu/HLSL native vs WGSL/GLSL in browser), input event source,
+text editing/IME, filesystem and dialogs, threading, deployment. Put those
+behind a thin per-target shell; never fork the simulation.
+
+Rule of thumb: if the effect is the product and people must try it in one
+click, web first. If it touches the user's machine (files, disks, hotkeys,
+tray) or runs all day, desktop. If both, shared core + two shells, and
+budget for the web shell's fallback renderer from day one.
 
 ## Pick the cheapest mechanism that moves
 
@@ -274,6 +314,139 @@ size-gated detail (`smoothstep(9,34,small)`).
   (bloodswarm). Reduced-motion switches everywhere (sandtype, bloodsweeper,
   blood-native).
 
+## Native desktop in detail (macOS / Linux / Windows)
+
+`pkg/ui` draws native desktop windows on the GPU: layout, text, controls,
+keyboard, screen reader, animation. Manifest needs FFI allowed:
+
+```blood
+Package {
+    name: "counter"
+    entry: "counter.main"
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}
+```
+
+The callback lets the window redraw while you drag its edge. `ui.run` returns
+0 on clean close, 2 if the window could not open. Multi-window/panels/
+overlays: `ui.app.Runner` (`ui.app` package, `on` takes `mut cmds`, returns
+nothing, do not mix with `ui.run`'s `move cmds -> Cmds` form).
+
+Per-OS reality (upstream `pkg/ui/README.md`, Dec 2026 snapshot):
+
+- **macOS** (15+, Apple Silicon release binary; x64 cross-compile only):
+  Xcode Command Line Tools 16.3+. Metal renderer. `frost` and `glass` styles
+  are macOS-only; frost needs `overlay: true`, non-opaque fill, max 8 nodes.
+- **Linux** (x64 tested in CI, arm64 release CI): Clang 19+, Vulkan driver,
+  `wgpu-native` v29, dev packages for Wayland, XCB, xkbcommon, FreeType,
+  HarfBuzz, Fontconfig. Without them the build still supports headless tests
+  but `ui.run` returns 2. No screen reader, no IME under Wayland, no
+  horizontal scrolling, triangle edges not antialiased. wgpu-native reserves
+  large GPU blocks (128 MiB device / 64 MiB CPU-visible) unless rebuilt with
+  `MemoryHints::MemoryUsage`.
+- **Windows** (10/11 x64): experimental, tested in CI; arm64 cross-compile
+  ABI checks only. Win32 + Direct3D 12 + DirectWrite. No notifications or
+  stored credentials via `ui.desktop`.
+- Modifiers: `v.key` matches exactly; on Linux/Windows Ctrl maps to `cmd`,
+  Super/Windows key maps to `ctrl`. Left/right/middle buttons reach
+  `v.on_input`; controls act on left only.
+- Targets: `macos-arm64`, `macos-x64`, `linux-x64`, `linux-arm64`,
+  `windows-x64`, `windows-arm64` via `--target`; musl triples for static
+  Linux. Cross-compiling the compiler target is not the same as the `ui`
+  host libraries being present; verify a window actually opens per OS.
+
+Desktop animation specifics: host display link ticks only while something
+moves, so the settle-and-idle discipline above is also your battery story.
+Manual loop (`ui.Scene` + `poll_inputs_with(timeout, ...)`,
+`scene.wants_frame()`) for games/tools, leech-style: 1 ms poll animating,
+60 ms idle. Headless: `ui.Window.headless`, `ui.FakeShell`,
+`--headless-render out.png --frames 2` for docs/CI frames.
+
+## Web in detail (Wasm + browser)
+
+Two architectures, pick one:
+
+1. **`ui.web` host adapter** — same `ui.App<Msg>` draw/on model as desktop,
+   rendered in the browser. `pkg/ui/web` (`namespace ui.web`, depends on
+   `ui` + `abi`) gives a zero-import, growable 12-plane frame snapshot,
+   accessibility projection, portal placement, input/edit bridge, plus JS
+   modules: `js/host.js` (`start`), `js/window.js` (`openWindow`),
+   `js/render.js` (WebGPU renderer, Canvas 2D fallback), `js/editor.js`
+   (UTF-16/UTF-8 DOM editor bridge), `js/abi.js` (wire contract). The host
+   expects `#surface`, `#access`, `#back`, `#labels` elements, loads
+   `surface.wasm`, creates overlay canvases, wires ResizeObserver +
+   window resize, caps DPR scale at 3, reads
+   `prefers-reduced-motion`, and falls back to Canvas 2D when WebGPU adapter/
+   device/context is unavailable (some effects are WebGPU-only there:
+   per-pixel tail feather, IGN dither; glass/glow shadows approximated).
+   Keep the vendored JS ABI-compatible with the Blood version that built the
+   wasm; upstream's own site vendors it and warns about exactly this.
+2. **Wasm kernel + hand-rolled JS renderer** — the showcase architecture
+   (blood-bath, blood-of-duty, bloom, dapple, rubedo). Blood owns state,
+   physics, procedural generation, sound synthesis; JS owns WebGPU/WGSL or
+   WebGL/GLSL or Canvas 2D appearance. More work, total control, smallest
+   bundles, effects the `ui` canvas caps (256 strokes / 128 tris) cannot do.
+
+Build (verified on blood 0.0.21: a one-export animation kernel built to
+3,674 bytes wasm, 1,703 gzipped):
+
+```sh
+blood build app --cdylib --target wasm32-unknown-unknown -o app.wasm
+```
+
+Needs `wasm-ld` (macOS: `brew install llvm lld`, or set
+`BLOOD_CC`/`BLOOD_WASM_LD`). Aliases: `wasm32` = `wasm32-unknown-unknown`,
+`wasi`/`wasip1` = `wasm32-wasip1` (WASI: stdio only, not a browser target).
+Exports: `@export("step") pub fn step(...)` plus manifest
+`ffi: Ffi { symbols: ["step"] }`; `--export-memory` when JS must read/write
+buffers. JS side: `u32` arrives signed (`x >>> 0`), `u64` is `BigInt`,
+refresh typed-array views after `memory.grow`, scratch via
+`e.blood_alloc(n, 16)` / `e.blood_free(p, n)`, call `__wasm_call_ctors()`
+once if exported. Zero-import modules are achievable and worth it: no host
+functions, instantiate anywhere, embed in one HTML file.
+
+Browser rules that bite animation work:
+
+- **Frame loop**: `requestAnimationFrame` is the display link; it stops in
+  background tabs and throttles in iframes. Drive simulation from rAF
+  timestamps with clamped `dt`, never `setInterval`; on visibility return,
+  clamp or pause instead of fast-forwarding physics.
+- **Resize/DPR**: size the canvas backing store to CSS size x
+  `devicePixelRatio` (cap ~2-3 for perf), reallocate on ResizeObserver, and
+  keep simulation coordinates in CSS points so a DPR change is not a
+  relayout. Pointer coordinates arrive in CSS pixels; convert once.
+- **Input**: Pointer Events unify mouse/touch/pen; `setPointerCapture` for
+  drags; touch has no hover, so hover-stir effects need a touch equivalent;
+  prevent scroll/zoom gestures on the canvas (`touch-action: none`) only
+  where the effect owns the gesture. Audio needs a user gesture before
+  `AudioContext` starts; synthesize after first interaction.
+- **WebGPU vs fallback**: feature-detect `navigator.gpu`, adapter, device;
+  ship a Canvas 2D or WebGL 2 fallback that consumes the same simulation
+  (sandtype and `ui.web` both do). A shader failure must leave flat,
+  working UI, same rule as desktop materials.
+- **Bundle**: gzip/brotli on the server, `application/wasm` MIME type,
+  long-cache hashed filenames, procedural everything (meshes, textures,
+  sound) instead of asset downloads. Benchmark claim upstream: Blood wasm
+  ~25-27% smaller than the Rust equivalent after gzip; treat as a benchmark,
+  measure your own module.
+- **Embedding**: one self-contained HTML file (wasm base64 or inlined) is
+  the shareable unit, playable from a link or an X post (bloom). For app
+  embedding, isolate in an iframe or shadow DOM so host CSS/JS cannot break
+  the canvas, and pause when off-screen (IntersectionObserver).
+- **Deployment**: static hosting only, no server needed; COOP/COEP headers
+  only if you need SharedArrayBuffer/threads (unverified for Blood wasm
+  threading; default is one thread, workers are separate instances).
+- **Mobile**: thermal throttling and weaker GPUs; adaptive resolution and
+  particle budgets by device, reduced-motion honoured, test on a real phone
+  (blood-bath's tilt gravity is the fun version of this).
+
+Unverified at snapshot: Blood wasm thread support beyond one thread,
+`ui.web` stability/API guarantees (pre-alpha, ABI version checked in JS and
+mismatches throw), and any official one-command web scaffold; upstream site
+build is the reference, not a template.
+
 ## Leech, the native reference
 
 [KovaForge/leech](https://github.com/KovaForge/leech) (fork of
@@ -341,6 +514,12 @@ breakage between releases. Verify before citing stars or features.
 
 ## Done means
 
+- Target chosen deliberately: desktop, web, or shared core + two shells,
+  per the decision table; simulation code has no host dependency.
+- Desktop: window verified opening on each shipped OS, not just compiling;
+  macOS-only styles degrade elsewhere; Windows treated as experimental.
+- Web: wasm size measured gzipped, WebGPU path and Canvas 2D/WebGL fallback
+  both run, resize/DPR and touch checked, background-tab pause handled.
 - Cheapest mechanism chosen (Drift, style track, spring, tick, manual loop).
 - Integrator settles and reports done; idle app does zero redraw.
 - `dt` clamped, background work budgeted, reduced-motion honoured.
