@@ -43,7 +43,7 @@ leech and bloodshot are the [desktop] references; bones-games-engine claims
   in at 2.4 s). Escape skips, Reduce Motion skips entirely, Settings can
   turn it off or replay it. macOS app wrapper in `native/mac/`, but the app
   itself is web/Wasm. See SKILL.md transformation pattern.
-- [ShareX/blood-icons](https://github.com/ShareX/blood-icons) [web], the fork to
+- [ShareX/blood-icons](https://github.com/ShareX/blood-icons) [both], the fork to
   use, from [decocereus/blood-icons](https://github.com/decocereus/blood-icons):
   2,234 animated SVG icons written in Blood (2,231 Lucide + 3 originals),
   0 stars at snapshot, v0.1.1. Blood renders SVG, plain CSS animates, no JS
@@ -54,7 +54,8 @@ leech and bloodshot are the [desktop] references; bones-games-engine claims
   regions), `.full()` active state, stroke weights, tree-shaken constants
   ~800 bytes per referenced icon, full set ~1.8 MB or 1.1 MB brotli pack on
   demand. Reduced motion respected in the stylesheet. See SKILL.md icon
-  fill pattern.
+  fill pattern. The fork's `feat/desktop` branch adds `desktop/`, a native
+  renderer for `pkg/ui` windows with all 43 moves (seen on Linux only).
 - [decocereus/blood-mono](https://github.com/decocereus/blood-mono) [both] —
   variable monospace typeface designed for Blood Code, 1 star at snapshot.
   Not animation code, but the typographic half of the same design system:

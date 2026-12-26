@@ -1,7 +1,7 @@
 ---
 name: blood-animations
 description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech, blood-code, blood-icons) achieve their effects, including full-app theme transformations, animated icon fills, and skip/reduced-motion contracts for long sequences, or whether an effect belongs on desktop, web, or shared code.
-version: 1.3.1
+version: 1.4.0
 author: McoreD
 license: MIT
 
@@ -386,9 +386,8 @@ decocereus/blood-icons, takes bug reports but not PRs, so changes live in
 the fork; pull new upstream releases into it. Keep `LICENSE` and `NOTICE`
 (MIT, plus Lucide ISC and Feather MIT) when redistributing.
 
-**Desktop apps:** `v0.1.1` is web only (SVG plus CSS). A native renderer for
-`pkg/ui` windows is planned in the fork; until its README documents desktop
-use, do not assume it exists.
+**Desktop apps:** the web package below (SVG plus CSS) does not animate in a
+native window. Use `blood_icons_desktop` instead, see the next section.
 
 Install and first icon:
 
@@ -463,6 +462,54 @@ Rules that matter:
 - **Licence:** MIT (decocereus) plus Lucide ISC and Feather MIT for the
   artwork. Redistributing icons or the pack: include both `LICENSE` and
   `NOTICE` from the repo.
+
+## Using blood-icons in a desktop app (fork branch `feat/desktop`)
+
+`blood_icons_desktop` draws the same 2,234 icons into RGBA images for `pkg/ui`
+windows: no browser, SVG or CSS at run time. All 43 CSS moves are ported with
+their exact curves. Seen working on Linux; Windows and macOS are not tried yet.
+
+It is not in a tag yet, so pin both packages to one commit in `package.blood`:
+
+```blood
+Dep { name: "blood_icons", source: .Git { url: "https://github.com/ShareX/blood-icons", rev: "37f59f2afc016d611b1632cdb8ed94a57e10ec71", path: "." } }
+Dep { name: "blood_icons_desktop", source: .Git { url: "https://github.com/ShareX/blood-icons", rev: "37f59f2afc016d611b1632cdb8ed94a57e10ec71", path: "desktop" } }
+```
+
+It also pins `pkg/svg` and `pkg/motion` from
+[ShareX/blood](https://github.com/ShareX/blood). Keep the app's own `ui` and
+`svg` pins on the same toolkit commit as `desktop/package.blood`.
+
+```blood
+let renderer = blood_icons_desktop.renderer_new()
+let .Some(icon) = blood_icons_desktop.parse_row(blood_icons.art.CAMERA) else { return }
+let frame = renderer.render(icon, blood_icons_desktop.Options {
+    size_pt: 24.0,
+    pad_pt: 4.0,            // room for moves that leave the icon box
+    scale: 2.0,             // the window's scale factor
+    ink: svg.rgba(244u8, 244u8, 245u8, 255u8),
+    blood: blood_icons_desktop.default_blood_color(),
+    weight: .Regular,
+    fill: .None,            // .None rest level, .Some(0.0) outline, .Some(1.0) full
+    time_s: -1.0,           // seconds since the move started, below 0 at rest
+    hovering: false,
+    reduced_motion: false,
+})
+tex = window.replace_image(tex, frame.pixels.view_of(), frame.width, frame.height)
+```
+
+- **Hover is yours.** There is no CSS trigger. Store the start time on hover or
+  keyboard focus, pass the elapsed `time_s` each frame, and set `hovering`.
+- **Stop at `frame.done`.** Keep the last image and draw no more frames, so an
+  idle window costs nothing.
+- **Redraw on change only:** theme, scale factor, fill level or size.
+- **Reduced motion is not automatic.** Pass the app's setting.
+- **Any move on any icon:** `renderer.render_move(icon, "bi-shake", opts)`, for
+  example on something missing.
+- **Accessibility is yours.** The icon is a plain image: put the name on the
+  button or row that holds it.
+- Working example: `desktop/demo/main.blood` (`--headless-render out.png` for
+  a still picture in tests).
 
 ## Using blood-mono in an app (verified, fonts in repo)
 
