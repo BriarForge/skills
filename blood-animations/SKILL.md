@@ -1,7 +1,7 @@
 ---
 name: blood-animations
 description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech, blood-code, blood-icons) achieve their effects, including full-app theme transformations, animated icon fills, and skip/reduced-motion contracts for long sequences, or whether an effect belongs on desktop, web, or shared code.
-version: 1.2.0
+version: 1.3.0
 author: McoreD
 license: MIT
 
@@ -372,6 +372,137 @@ The reusable mechanics:
   variable weight 300-700 with constant advance width, so animating
   `font-variation-settings: "wght"` never reflows columns. If you animate
   type weight, demand that property from the font.
+
+## Using blood-icons in an app (verified v0.1.1)
+
+Default icon set for Blood web apps. 2,231 Lucide icons plus 3 originals
+(`agents`, `mac-mini`, `mac-studio`), Blood renders SVG, CSS animates,
+zero JS, no runtime deps. Pin the version; upstream takes bug reports,
+not PRs.
+
+Install and first icon:
+
+```sh
+blood pkg add github:decocereus/blood-icons@v0.1.1 --name=blood_icons
+```
+
+```blood
+// once per page: inline stylesheet, or serve style/icons.css (10.5 KB)
+"<style>${blood_icons.STYLE}</style>"
+
+// decorative icon, class passes through (Tailwind size-4 etc)
+blood_icons.svg(blood_icons.art.ROCKET, "size-4")
+
+// builder form
+blood_icons.icon(blood_icons.art.BELL).class("size-4").weight(.Bold).title("Alerts").svg()
+blood_icons.icon(blood_icons.art.BELL).still().svg()   // no motion
+blood_icons.icon(blood_icons.art.BELL).dry().svg()     // outline only
+blood_icons.icon(blood_icons.art.STAR).full().svg()    // filled, active state
+blood_icons.icon(blood_icons.art.BELL).motion(false).blood(false).svg()
+```
+
+Rules that matter:
+
+- **Constants tree-shake.** Name rule: Lucide kebab to UPPER_SNAKE
+  (`arrow-left` -> `blood_icons.art.ARROW_LEFT`, `trash-2` -> `TRASH_2`).
+  Each referenced icon ships ~800 bytes. Never use runtime lookup in
+  production UI just for convenience.
+- **Runtime lookup tiers**, only for pickers/saved names, each returns a
+  row or `""` for unknown: `blood_icons.find(MINE, "rocket")` ships only
+  your sorted constant list; `blood_icons.Pack.read(text).named("rocket")`
+  loads `pack/blood-icons.txt` on demand (~1.1 MB brotli);
+  `blood_icons.named("rocket")` ships the full set (~1.8 MB).
+  `NAMES`/`OWN`/`ALSO` (324 aliases, accepts `trash2`), `SETS`/`MORE`
+  picker categories, `lucide(name)` for original Lucide artwork.
+- **Colour and weight are CSS variables.** Icons inherit `currentColor`;
+  liquid is `--blood-icon-ink` (default `#cf1a30`); weight
+  `--blood-icon-weight` 0/.4/.9 = `.weight(.Light/.Regular/.Bold)`.
+  Set ink on `:root` or a theme class to rebrand every icon at once.
+- **Triggers.** Motion plays on hover/focus-visible of the icon or its
+  link/button/label/summary/role=button/menuitem/option/tab ancestor.
+  Other containers: add `data-blood-hover`. Programmatic: add class
+  `blood-icon-go`. Region switches: parent `.blood-icons-still` /
+  `.blood-icons-dry` still/drain every icon inside, the Blood Mode flood
+  mechanism. Per-icon classes: `blood-icon-still`, `blood-icon-dry`,
+  `blood-icon-full` (also honours Tailwind `fill-current`).
+- **Accessibility.** Decorative by default (`aria-hidden`); `.title("...")`
+  adds `role="img"`, `aria-label` and `<title>`. All motion is inside
+  `@media (prefers-reduced-motion: no-preference)`, so reduced-motion
+  users get the still filled icon with no code. Still/dry are independent:
+  dry+full renders filled in text colour, useful for selected states
+  without red.
+- **Plain HTML/CSS, no Blood at build time:** generate the SVG strings
+  from a Blood program (or the gallery: `blood build gallery.main -o
+  icons-page && ./icons-page > gallery.html`), paste markup, link
+  `icons.css`. Animation is pure CSS from there. React/other frameworks:
+  no package exists (unverified, none in repo); render the SVG string via
+  `dangerouslySetInnerHTML` or pre-render to components, keep classes and
+  CSS variables, do not rewrite keyframes in JS.
+- **Custom icons:** no public registration API. Options: fork and edit
+  `tools/pen.ts`/`tools/moves.ts` then regenerate (`bun tools/draw.ts`,
+  `blood test`), or hand-write SVG reusing the class contract
+  (`.blood-icon`, `.bi-body`, `.bi-blood`, `.bi-ink`, `.bi-dry`/`.bi-wet`
+  with `--l` level, a `bi-*` motion class) so it floods/stills/dries with
+  the set. Second route is pattern-matching the CSS, verify visually.
+- **Desktop (pkg/ui):** no SVG icon widget verified upstream. Render the
+  icon string to PNG at build time (any SVG rasteriser, 2x/3x, still and
+  full variants) and draw as image, or draw the glyph path on canvas.
+  Hover slosh does not transfer; animate level/transform with pkg/motion
+  springs instead, same still/dry/full states. Mark desktop icon motion
+  as hand-rolled, not blood-icons.
+- **Licence:** MIT (decocereus) plus Lucide ISC and Feather MIT for the
+  artwork. Redistributing icons or the pack: include both `LICENSE` and
+  `NOTICE` from the repo.
+
+## Using blood-mono in an app (verified, fonts in repo)
+
+[decocereus/blood-mono](https://github.com/decocereus/blood-mono):
+variable monospace for code, drop motif in `0`/`i`/`j`/punctuation,
+distinct `1`/`l`/`I`/`|`, constant advance width across weights.
+Use for code, terminals, tabular figures, and any animated-weight text.
+Do not use as a UI/body font, for Greek/Cyrillic, heavy box drawing, or
+where italics are required: v0.1 is upright only, 199 visible chars
+(ASCII, most of Latin-1, €, ₹, arrows, comparisons, check marks, light
+box drawing), fallback font required beyond that.
+
+Web, self-hosted (no CDN in repo; copy the file, ~25 KB WOFF2):
+
+```css
+@font-face {
+  font-family: "Blood Mono";
+  src: url("BloodMono.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+code, pre { font-family: "Blood Mono", ui-monospace, monospace; }
+```
+
+- Weights Light 300 to Bold 700, one variable file. Animate with
+  `font-variation-settings: "wght" 300` to `700` or `font-weight`
+  transition; columns never reflow. Respect reduced motion for weight
+  animation the same as any motion.
+- Nine ligatures, two cells each: `->  =>  <-  !=  ==  <=  >=  |>  ::`.
+  Disable with `font-variant-ligatures: none` where literal characters
+  matter (diffs, docs about operators, copy-paste-critical text).
+- Pin by copying `fonts/BloodMono.woff2` (web) or
+  `fonts/BloodMono[wght].ttf` (~95 KB, desktop/editor) at a known commit;
+  no versioned package or release was verified in the repo. Cache-bust
+  the filename on update.
+- Desktop/editor/terminal: install the variable TTF via the OS font
+  manager, select **Blood Mono**, enable contextual alternates if the
+  editor needs them for ligatures. In a pkg/ui app, bundle the TTF as an
+  asset and register it with the platform font stack; exact Blood API for
+  custom font registration is unverified, check `pkg/ui` README for the
+  current `ui.Font` surface before promising it. Fallback chain must
+  cover missing glyphs.
+- Build from source if modifying: glyphs are strokes on a 600x1000 grid
+  in `sources/letters.py`, `sources/pen.py` draws, `sources/build.py`
+  emits variable TTF+WOFF2 (Python venv, `requirements.txt`).
+- Licence: MIT, include copyright and licence notice when redistributing
+  the font files. Bug reports welcome, PRs not accepted.
+- Pairing: blood-icons + blood-mono + `--blood-icon-ink` red is the
+  blood-code design system; adopt all three or none for a coherent look,
+  mixing the red icons with an unrelated mono reads as a theme accident.
 
 ## Skip / reduced-motion contract for long sequences
 
