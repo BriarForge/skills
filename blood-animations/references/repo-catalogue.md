@@ -26,6 +26,44 @@ leech and bloodshot are the [desktop] references; bones-games-engine claims
   relayout. Fork of [cyriltovena/leech](https://github.com/cyriltovena/leech)
   (MIT). The native UI effects reference; see SKILL.md.
 
+## Full apps and design systems
+
+- [decocereus/blood-code](https://github.com/decocereus/blood-code) [web] —
+  custom frontend for T3 Code, shared on X 23 Dec 2026 ("BLOOD CODE"),
+  25 stars at 27 Dec snapshot, v1.3.0. The best full-product Blood web app
+  found: Blood owns protocol, state and rendering to Wasm (21.3 MB module,
+  split so first visit is 3.6 MB compressed, rest when quiet), small JS shell
+  binds browser APIs, Blood diffs regions per frame and sends compact DOM
+  changes to `shell.js`. Blood Mode: click the drop, every icon fills with
+  blood, more flows on All agents, usage figures turn red. First time per
+  device the switch is a one-minute transformation ride with a jump scare
+  and sound: a 1.6 s SVG/CSS reveal (`shell/blood-reveal.css`, drawing in
+  `src/blood_reveal.blood`: drop runs, beast lunges in 3D planes, scene
+  tears into strands/cords) over a canvas ride (`ride/`, skip button fades
+  in at 2.4 s). Escape skips, Reduce Motion skips entirely, Settings can
+  turn it off or replay it. macOS app wrapper in `native/mac/`, but the app
+  itself is web/Wasm. See SKILL.md transformation pattern.
+- [decocereus/blood-icons](https://github.com/decocereus/blood-icons) [web] —
+  2,234 animated SVG icons written in Blood (2,231 Lucide + 3 originals),
+  0 stars at snapshot, v0.1.1. Blood renders SVG, plain CSS animates, no JS
+  or runtime deps. Red liquid sits inside each outline and sloshes/rises on
+  hover or keyboard focus (bell swings, rocket lifts), per-icon motion
+  assigned in `src/moves.blood`, keyframes in `style/icons.css`. Motion and
+  fill toggle independently (`.still()`/`.dry()`, parent classes for whole
+  regions), `.full()` active state, stroke weights, tree-shaken constants
+  ~800 bytes per referenced icon, full set ~1.8 MB or 1.1 MB brotli pack on
+  demand. Reduced motion respected in the stylesheet. See SKILL.md icon
+  fill pattern.
+- [decocereus/blood-mono](https://github.com/decocereus/blood-mono) [both] —
+  variable monospace typeface designed for Blood Code, 1 star at snapshot.
+  Not animation code, but the typographic half of the same design system:
+  weights 300-700 in one variable font, same advance width at every weight
+  so columns stay aligned, drop motif inside `0` and above `i`/`j`, nine
+  two-cell programming ligatures, ~25 KB WOFF2 for web, TTF for editors.
+  Glyphs generated from strokes on a 600x1000 grid (Python sources).
+  Weight-axis animation (`font-variation-settings` transition) is safe here
+  precisely because advance widths never change.
+
 ## Particles and fluids
 
 - [kvvasuu/blood-bath](https://github.com/kvvasuu/blood-bath) [web] — real-time 3D
@@ -158,6 +196,7 @@ as repos:
 Bloodshot is the only animation repo with real traction at snapshot. Most
 impressive community effects: nearbycoder's trio (blood-of-duty, only-blood,
 blood-studios), kvvasuu/blood-bath for pure fluid spectacle, wlkr-si/dapple
-for text/glass, leech for native UI. Dominant architecture: Blood simulation
+for text/glass, leech for native UI, decocereus/blood-code + blood-icons +
+blood-mono for a full product design system with a theme transformation. Dominant architecture: Blood simulation
 to WebAssembly, WGSL/GLSL/WebGL rendering, procedural everything, synthesized
 sound, no asset files.

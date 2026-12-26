@@ -1,7 +1,7 @@
 ---
 name: blood-animations
-description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech) achieve their effects, or whether an effect belongs on desktop, web, or shared code.
-version: 1.1.0
+description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech, blood-code, blood-icons) achieve their effects, including full-app theme transformations, animated icon fills, and skip/reduced-motion contracts for long sequences, or whether an effect belongs on desktop, web, or shared code.
+version: 1.2.0
 author: McoreD
 license: MIT
 
@@ -300,6 +300,99 @@ size-gated detail (`smoothstep(9,34,small)`).
 - Counter roll-up: exponential approach on the displayed value, snap when
   close. Labels fade while their cell moves.
 
+## Full-app theme transformation (blood-code pattern)
+
+[decocereus/blood-code](https://github.com/decocereus/blood-code) is the
+reference for animating a whole product, not a demo: a T3 Code frontend
+where Blood owns protocol, state and rendering to Wasm, a small JS shell
+binds browser APIs, and Blood diffs regions per frame into compact DOM
+changes. Its Blood Mode switch is the pattern to steal:
+
+- **Theme as a mode, not a palette swap.** One toggle (click the drop)
+  changes everything at once: every icon fills with blood, more liquid
+  flows on the All agents page, usage figures turn red. Design the mode as
+  a set of coordinated state changes (icon fill level, ambient flow,
+  accent figures), then animate the transition between modes. A theme that
+  only recolours cannot carry a transformation sequence.
+- **First time is a ceremony, later times are a switch.** First enable per
+  device plays a one-minute ride with a jump scare and sound; after that
+  the toggle is instant. Persist "seen it" per device, and put off/replay
+  in Settings (Appearance) so the ceremony is opt-in after first run.
+- **Layer the sequence.** Blood Code stacks a 1.6 s SVG/CSS reveal over a
+  canvas ride: drop pools and runs from the toggle's origin point
+  (`--bc-origin-x/y` custom properties, so the effect starts where the
+  user clicked), a beast lunges through parallel 3D planes
+  (`preserve-3d`, staggered `translateZ`, eyes wake, jaw opens), then the
+  scene tears into strands that thin to cords and drop, handing over to
+  the ride canvas. Choreograph in named phases with absolute millisecond
+  offsets in CSS comments; each phase is plain CSS keyframes over
+  Blood-generated SVG, so the Wasm side only emits the drawing once.
+- **Hide the app while it transforms.** `html.bc-riding body > :not(...)`
+  sets the real UI opacity 0 and the overlay is `position: fixed`,
+  max z-index, `contain: strict`, `pointer-events: none` for the reveal.
+  The page under a full-screen sequence need not be drawn; spend the frame
+  budget on the effect. Swap the theme underneath during the covered
+  moment so the reveal lands on the finished state, never a half-themed UI.
+- **Sound is part of the sequence**, gated by the same skip contract below
+  and by the browser gesture rule (the toggle click is the gesture).
+
+## Icon fill / fluid level animation (blood-icons pattern)
+
+[decocereus/blood-icons](https://github.com/decocereus/blood-icons): 2,234
+animated SVG icons, Blood renders the SVG, plain CSS animates, zero JS.
+The reusable mechanics:
+
+- **Liquid inside the outline.** Each icon carries a `.bi-blood` shape
+  clipped to the glyph; open drawings are "dipped": two copies of the
+  artwork, `.bi-dry` clipped above a level line `--l`, `.bi-wet` clipped
+  below it, using `clip-path: polygon(...) view-box`. Animate the level by
+  transitioning the clip polygons, not the path data.
+- **Slosh, then settle higher.** On hover/focus the fill translates and
+  rotates through a damped keyframe (`bi-slosh`, 0.9 s) and the level line
+  tilts via asymmetric clip percentages, ending a little higher for as
+  long as the pointer/focus stays. Level is state (`.full()` = filled,
+  active), motion is decoration; keep them separate.
+- **Per-icon motion vocabulary.** One keyframe catalogue (swing, launch,
+  beat, hop, pour, shake, flip, twinkle...) with per-part stagger
+  (`animation-delay: calc(var(--i) * 70ms)`), assigned per icon in data
+  (`moves.blood`), triggered by `:hover`/`:focus-visible` on the icon or
+  its link/button/menuitem/tab ancestor, or a `data-blood-hover` container.
+  Transform origins are semantic (bell swings from its top, rocket lifts
+  from bottom-right).
+- **Independent switches.** Motion off (`.still()`), fill off (`.dry()`),
+  each also as a parent class that stills/dries a whole region, so a theme
+  mode can flood or drain every icon at once. Ink colour and stroke weight
+  are CSS variables. This is how Blood Mode fills all icons: one class on
+  the root, every icon transitions its level.
+- **Pay only for icons used.** Referencing icon constants tree-shakes to
+  ~800 bytes each; runtime name lookup ships the full ~1.8 MB set or a
+  1.1 MB brotli pack loaded on demand. Same budget logic as wasm: static
+  references by default, pack only for pickers.
+- Companion typeface [blood-mono](https://github.com/decocereus/blood-mono):
+  variable weight 300-700 with constant advance width, so animating
+  `font-variation-settings: "wght"` never reflows columns. If you animate
+  type weight, demand that property from the font.
+
+## Skip / reduced-motion contract for long sequences
+
+Any sequence longer than a transition (transformation rides, intros,
+jump scares, sound) ships with all of these, blood-code style:
+
+- **Escape skips**, always, from the first frame. Also a visible skip
+  button (theirs fades in at 2.4 s, bottom-right, shows the `Esc` hint,
+  hidden kbd on touch). Skipping lands on the finished state, not a
+  half-state.
+- **Reduce Motion skips entirely**, not "plays faster": check
+  `prefers-reduced-motion` before starting, and in CSS gate the whole
+  effect inside `@media (prefers-reduced-motion: no-preference)` as
+  blood-icons does, so the still state is the default rendering.
+- **First time only per device**, persisted; Settings offers off and
+  replay. Never make a user sit through a minute twice.
+- **Sound follows the same contract**: no audio when skipped, reduced, or
+  replayed-off; start only from the user gesture that triggered it.
+- Desktop equivalent: `ui.MotionPref` Reduced/Instant snaps geometry and
+  skips ceremonies the same way; keep the contract identical across shells.
+
 ## Film, video and games from code
 
 - Deterministic per-frame rendering: animation as a function of frame number
@@ -523,5 +616,8 @@ breakage between releases. Verify before citing stars or features.
 - Cheapest mechanism chosen (Drift, style track, spring, tick, manual loop).
 - Integrator settles and reports done; idle app does zero redraw.
 - `dt` clamped, background work budgeted, reduced-motion honoured.
+- Long sequences (transformation, intro, scare, sound) have the full skip
+  contract: Escape + visible skip, Reduce Motion skips entirely, first
+  time per device only, off/replay in settings.
 - Effects degrade gracefully without shaders; fallback consumes same state.
 - `blood test` passes, finish gate `blood check` + `blood lint` clean.
