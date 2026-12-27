@@ -1,7 +1,7 @@
 ---
 name: blood-animations
-description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech, blood-code, blood-icons) achieve their effects, including full-app theme transformations, animated icon fills, and skip/reduced-motion contracts for long sequences, or whether an effect belongs on desktop, web, or shared code.
-version: 1.4.1
+description: Master animation and visual effects in Blood (anomalyco/blood) for BOTH native desktop apps (pkg/ui on macOS/Linux/Windows) and web apps (Blood to WebAssembly, ui.web, browser canvas/WebGPU/WGSL): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games, terminal effects and film-from-code. Use when building or reviewing any Blood desktop or web app with motion, transitions, canvas drawing, particle or fluid simulation, custom shader materials, animated text, or when asked how the best Blood demos shared on X and GitHub (bloodshot, bloom, blood-bath, dapple, leech, blood-code, blood-icons) achieve their effects, including full-app theme transformations, animated icon fills, bleeding variable-font axes (robinbraemer/blood-mono), and skip/reduced-motion contracts for long sequences, or whether an effect belongs on desktop, web, or shared code.
+version: 1.5.0
 author: McoreD
 license: MIT
 
@@ -512,7 +512,15 @@ tex = window.replace_image(tex, frame.pixels.view_of(), frame.width, frame.heigh
 - Working example: `desktop/demo/main.blood` (`--headless-render out.png` for
   a still picture in tests).
 
-## Using blood-mono in an app (verified, fonts in repo)
+## Using decocereus/blood-mono in an app (verified, fonts in repo)
+
+Name collision: two unrelated fonts are both called Blood Mono. This
+section is [decocereus/blood-mono](https://github.com/decocereus/blood-mono),
+the plain variable typeface. The bleeding, syntax-highlighting one is
+[robinbraemer/blood-mono](https://github.com/robinbraemer/blood-mono),
+next section. Both register as font-family "Blood Mono", so never load
+both on one page under that name; rename one in `@font-face` if an app
+truly needs both.
 
 [decocereus/blood-mono](https://github.com/decocereus/blood-mono):
 variable monospace for code, drop motif in `0`/`i`/`j`/punctuation,
@@ -561,6 +569,104 @@ code, pre { font-family: "Blood Mono", ui-monospace, monospace; }
 - Pairing: blood-icons + blood-mono + `--blood-icon-ink` red is the
   blood-code design system; adopt all three or none for a coherent look,
   mixing the red icons with an unrelated mono reads as a theme accident.
+
+## Font animation: robinbraemer/blood-mono (verified, fonts in repo)
+
+[robinbraemer/blood-mono](https://github.com/robinbraemer/blood-mono):
+a font that syntax-highlights Blood code and bleeds. No JavaScript, no
+markup: the lexer is inside the font (contextual alternates propagate
+state letter to letter, colour-font layers per token kind), so it works
+in a plain `<textarea>` while typing, where no highlighter can reach.
+Letters are Geist Mono. Fan project, not by the Blood team. Use it for
+Blood code display/editing surfaces, bleeding headlines, and demos;
+use decocereus/blood-mono (above) for general code/terminal/tabular
+text in an app design system. It highlights Blood only; other languages
+get plain Geist Mono shapes with wrong colours, so turn highlighting
+off there (`"calt" 0`, below).
+
+Files: `fonts/BloodMono.woff2` 236 KB web, `fonts/BloodMono.ttf`
+~1.1 MB desktop. Self-host and pin at a known commit, cache-bust on
+update; no package/CDN verified in repo.
+
+Dry highlighted code:
+
+```css
+@font-face {
+  font-family: "Blood Mono";
+  src: url("BloodMono.woff2") format("woff2");
+}
+pre, code, textarea {
+  font-family: "Blood Mono", monospace;
+  font-palette: dark; /* or light */
+  font-kerning: none;
+}
+```
+
+Bleeding: two variable axes, both 0 to 100. `DRIP` how far blood runs
+down, `FALL` time from one drop to the next; at `FALL` 100 everything
+is back where it was at 0, so it loops seamlessly. Animate via a
+registered custom property (plain `font-variation-settings` values do
+not interpolate in keyframes without `@property`):
+
+```css
+@property --fall { syntax: "<number>"; inherits: true; initial-value: 0 }
+@keyframes fall { to { --fall: 100 } }
+
+pre.bleeding {
+  line-height: 1.75; /* drops land on the next line */
+  font-variation-settings: "DRIP" 100, "FALL" var(--fall);
+  animation: fall 4.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  pre.bleeding { animation: none; font-variation-settings: "DRIP" 100, "FALL" 30 }
+}
+```
+
+Static states from the repo demo: dry `"DRIP" 0, "FALL" 0`; still but
+wet `"DRIP" 100, "FALL" 30`; headline bleed without falling on text
+below `"DRIP" 95`. Reduced motion: freeze at still-wet (above), do not
+just slow the loop. Give bleeding blocks bottom padding
+(`padding-bottom: 1.605em` in the demo) or drops clip at the box edge.
+
+Features and colours:
+
+- `font-feature-settings: "ss01"` lets every lowercase letter bleed,
+  for headlines (default: keywords bleed).
+- `font-feature-settings: "calt" 0` turns highlighting off, leaving
+  plain mono; use for non-Blood code, CSS snippets, inline code.
+- `font-palette: dark` / `light` selects the built-in colour palettes.
+  Recolour with `@font-palette-values` overriding palette entries;
+  exact entry indices are in the font, inspect before promising a
+  brand colour mapping (unverified here).
+
+Accuracy and limits, from the repo: agrees with Blood tree-sitter
+grammar on 99.995% of 138.5M characters of Blood source. It knows
+Blood 0.0.19 keywords; later versions need a rebuild (`uv run
+build.py`, deterministic bytes; `uv run compare.py path/to/blood`
+re-checks against a Blood checkout). Multi-line strings colour as code
+(browser shapes one line at a time), types/calls are heuristics
+(capitalised word, word before `(`), and editors that colour code
+themselves break it by splitting lines. Physics: drops simulated
+(gravity, surface tension, viscosity at blood values), ~75 stored
+moments per drop interpolated by the browser, 4.6 s loop is about
+seven times slower than real blood.
+
+Performance: tested Chrome and WebKit on macOS at 60 fps. Still, a
+236 KB font animating glyph outlines every frame is a hero/demo
+surface, not body text: one bleeding block per view, pause off-screen
+(`animation-play-state` via IntersectionObserver) and in background
+tabs, and never animate `FALL` on a large editable document without
+measuring typing latency.
+
+Desktop: the TTF installs like any font, but `DRIP`/`FALL` animation
+needs a host that animates variable axes and colour palettes; most
+editors/terminals will show static (possibly highlighted) text, and
+pkg/ui custom-font plus variable-axis support is unverified. Treat
+desktop as static still-wet at best, web as the animated target.
+
+Licence: font SIL OFL 1.1 (based on Geist Mono, keep the OFL notice
+when redistributing; do not sell the font alone), repo code MIT.
+
 
 ## Skip / reduced-motion contract for long sequences
 

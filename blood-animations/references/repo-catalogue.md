@@ -66,6 +66,18 @@ leech and bloodshot are the [desktop] references; bones-games-engine claims
   Weight-axis animation (`font-variation-settings` transition) is safe here
   precisely because advance widths never change.
 
+- [robinbraemer/blood-mono](https://github.com/robinbraemer/blood-mono) [web] —
+  unrelated to decocereus/blood-mono above despite the same name and
+  font-family. A colour variable font that syntax-highlights Blood code
+  by itself (lexer in contextual alternates, works in a plain textarea,
+  no JS) and bleeds: `DRIP`/`FALL` axes 0-100 animate simulated blood
+  drops (physics.py, ~75 stored moments per drop), `FALL` 100 loops to
+  0, 4.6 s loop at 60 fps in Chrome/WebKit. Geist Mono letters, WOFF2
+  236 KB, TTF ~1.1 MB, `font-palette: dark/light`, `"ss01"` every
+  lowercase bleeds, `"calt" 0` highlighting off. Knows Blood 0.0.19,
+  rebuild for new keywords; 99.995% agreement with tree-sitter grammar
+  on Blood source. Font OFL 1.1, code MIT. See SKILL.md font animation.
+
 ## Particles and fluids
 
 - [kvvasuu/blood-bath](https://github.com/kvvasuu/blood-bath) [web] — real-time 3D
@@ -199,6 +211,8 @@ Bloodshot is the only animation repo with real traction at snapshot. Most
 impressive community effects: nearbycoder's trio (blood-of-duty, only-blood,
 blood-studios), kvvasuu/blood-bath for pure fluid spectacle, wlkr-si/dapple
 for text/glass, leech for native UI, decocereus/blood-code + blood-icons
-(use the ShareX/blood-icons fork) + blood-mono for a full product design system with a theme transformation. Dominant architecture: Blood simulation
+(use the ShareX/blood-icons fork) + blood-mono for a full product design
+system with a theme transformation, robinbraemer/blood-mono for bleeding
+highlighted code. Dominant architecture: Blood simulation
 to WebAssembly, WGSL/GLSL/WebGL rendering, procedural everything, synthesized
 sound, no asset files.
