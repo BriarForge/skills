@@ -1,23 +1,26 @@
 ---
 name: new-repo-onboarding
-description: Onboard coding agents into a new or about-to-be-created repository. Links unchanging shared skills globally (such as grow-together, conventional-commits, and desktop-ui-check) without copying them, scaffolds a lean AGENTS.md, and instructs the agent to generate tailored repo-specific local skills inside <repo>/.agents/skills/ (such as changelog and publish-release) matched to the repository's actual language, version files, CI, and release targets. Use when starting a new repository, adopting a fork, or auditing an existing repository's agent onboarding setup.
-version: 1.0.0
+description: Onboard coding agents into a new or about-to-be-created repository. Automatically protects the default branch on GitHub against deletion and force-pushes, links unchanging shared skills globally (such as grow-together, conventional-commits, and desktop-ui-check) without copying them, scaffolds a lean AGENTS.md, and instructs the agent to generate tailored repo-specific local skills inside <repo>/.agents/skills/ (such as changelog and publish-release) matched to the repository's actual language, version files, CI, and release targets. Use when starting a new repository, adopting a fork, or auditing an existing repository's agent onboarding setup.
+version: 1.1.0
 author: McoreD
 license: MIT
 
 metadata:
   hermes:
-    tags: [onboarding, repository, skills, agents-md, changelog, publish-release, grow-together, scaffolding]
+    tags: [onboarding, repository, branch-protection, skills, agents-md, changelog, publish-release, grow-together, scaffolding]
     related_skills: [grow-together, desktop-ui-check, pr-visual-evidence]
 ---
 
 # new-repo-onboarding
 
 Set up a new, about-to-be-created, or newly forked repository so every coding agent
-working in it follows the same session-start habits, build gates, and release rules.
+working in it follows the same branch-safety, session-start, build-gate, and release
+rules.
 
-**Core rule: link what stays the same, generate what is unique to the repo.**
+**Core rule: protect the default branch, link what stays the same, generate what is unique to the repo.**
 
+- **Default-branch protection on GitHub** is enabled automatically so neither admins
+  nor agents can delete or force-push the default branch by mistake.
 - **Shared skills that do not vary by repository** live once in a shared skills folder
   (for example `~/.agents/skills/`) and are **linked or referenced**, never copied into
   every repository where they will drift.
@@ -36,13 +39,66 @@ yet):
 2. **Origin and fork status:** standalone repository or fork of an upstream repository
    (if a fork, capture the upstream URL, tracked branch, and whether upstream tags must
    stay separate from fork tags).
-3. **Visibility and git policy:** public or private; commit convention (such as
-   Conventional Commits 1.0.0); author/committer identity and trailer rules; secret-scan
-   or public-safety hooks; license.
+3. **Visibility and git policy:** public or private; default branch name; commit
+   convention (such as Conventional Commits 1.0.0); author/committer identity and
+   trailer rules; secret-scan or public-safety hooks; license.
 4. **Ship target and CI:** desktop app, CLI binary, library, web service, or library-only;
    supported OS/architectures; existing `.github/workflows/` or packaging scripts.
 
-## Step 2: Link unchanging global skills (never copy)
+## Step 2: Protect the default branch on GitHub
+
+Whenever the repository is hosted on GitHub and you have admin access, automatically
+protect its default branch against deletion and force-pushes before handing the repo
+over for development:
+
+1. **Check existing branch rules first:**
+   ```bash
+   gh api repos/<owner>/<repo>/rules/branches/<default-branch>
+   ```
+   Follow the repository's GitHub identity rules when running `gh` (for example clearing
+   custom `GH_CONFIG_DIR` overrides when the repo requires the owner's account).
+
+2. **Create an active repository ruleset** if both `deletion` and `non_fast_forward`
+   are not already enforced on `<default-branch>`:
+   ```bash
+   gh api -X POST repos/<owner>/<repo>/rulesets --input - <<'EOF'
+   {
+     "name": "Protect default branch",
+     "target": "branch",
+     "enforcement": "active",
+     "bypass_actors": [],
+     "conditions": {
+       "ref_name": {
+         "include": ["~DEFAULT_BRANCH"],
+         "exclude": []
+       }
+     },
+     "rules": [
+       {"type": "deletion"},
+       {"type": "non_fast_forward"}
+     ]
+   }
+   EOF
+   ```
+   - Targeting `~DEFAULT_BRANCH` protects `main` (or whichever branch is default) even
+     if the default branch is later renamed.
+   - Setting `bypass_actors: []` ensures nobody (including admins or automated scripts)
+     can accidentally delete or force-push the default branch, while normal
+     fast-forward pushes and PR merges continue to work without friction.
+   - Only add stricter rules (required PR reviews, required status checks, linear
+     history) if the maintainer explicitly asks for them.
+
+3. **Verify immediately:** re-run
+   `gh api repos/<owner>/<repo>/rules/branches/<default-branch>` and confirm both
+   `deletion` and `non_fast_forward` appear in the response.
+
+4. **Plan or permission limits:** if the repository is a private repo on a GitHub plan
+   that rejects rulesets (`HTTP 403` / upgrade required), try classic branch protection
+   with `allow_force_pushes: false` and `allow_deletions: false`; if that is also
+   blocked by plan or permissions, record the exact limitation in the onboarding report
+   instead of failing silently.
+
+## Step 3: Link unchanging global skills (never copy)
 
 Check the host's shared skills directory (such as `~/.agents/skills/`, `~/.claude/skills/`,
 or `~/.codex/skills/`). Only include skills that genuinely fit this repository, and
@@ -62,14 +118,14 @@ verify each link resolves (`test -f <link>/SKILL.md`) before referencing it:
 - Never copy global skill bodies into `<repo>/.agents/skills/` or paste them wholesale
   into `AGENTS.md`. Reference them by name and path instead.
 
-## Step 3: Create repo-specific local skills in `<repo>/.agents/skills/`
+## Step 4: Create repo-specific local skills in `<repo>/.agents/skills/`
 
 Create `<repo>/.agents/skills/` (and symlink `.claude/skills -> .agents/skills` if the
 repo uses Claude Code discovery) and author **tailored, up-to-date skills** grounded in
 this repository's actual files and workflows. Never copy another repository's `changelog`
 or `publish-release` skill unchanged.
 
-### 3.1 `<repo>/.agents/skills/changelog/SKILL.md`
+### 4.1 `<repo>/.agents/skills/changelog/SKILL.md`
 
 Create a repo-specific `changelog` skill covering:
 - **Exact file and heading format:** root `CHANGELOG.md` (or fork changelog path),
@@ -82,7 +138,7 @@ Create a repo-specific `changelog` skill covering:
   claimed feature or platform note against the actual codebase, and keep unreleased vs
   shipped state honest.
 
-### 3.2 `<repo>/.agents/skills/publish-release/SKILL.md`
+### 4.2 `<repo>/.agents/skills/publish-release/SKILL.md`
 
 Create a repo-specific `publish-release` skill covering:
 - **Explicit authorization gate:** state clearly that local builds, packaging, or staging
@@ -103,7 +159,7 @@ Create a repo-specific `publish-release` skill covering:
 - **Early-repo honesty:** if CI or installers are not wired yet, mark those lines
   explicitly with `TODO` instead of inventing nonexistent scripts or workflows.
 
-### 3.3 Optional repo-specific skills (add only when needed)
+### 4.3 Optional repo-specific skills (add only when needed)
 
 Add extra local skills under `<repo>/.agents/skills/` only when the repo has a real
 recurring workflow that differs from global defaults:
@@ -114,7 +170,7 @@ recurring workflow that differs from global defaults:
 - `sync-upstream` when a fork has non-trivial upstream rebase/merge or conflict-handling
   steps beyond `grow-together`.
 
-## Step 4: Scaffold or update root `AGENTS.md` (and `PATCHES.md` for forks)
+## Step 5: Scaffold or update root `AGENTS.md` (and `PATCHES.md` for forks)
 
 Write or update a concise root `AGENTS.md` (aim for under 8 KiB) containing:
 - **Purpose and architecture:** 2-4 lines on what the repo builds and where key code lives.
@@ -132,26 +188,30 @@ Write or update a concise root `AGENTS.md` (aim for under 8 KiB) containing:
   fork patch (one fix per commit, marked with `FORK PATCH` in upstream files), and its
   upstream PR/issue status. Ensure the `upstream` remote is configured locally.
 
-## Step 5: Audit mode (re-running on an existing repository)
+## Step 6: Audit mode (re-running on an existing repository)
 
 When invoked on a repository that already has `AGENTS.md` or `.agents/skills/`:
 1. Preserve all existing project invariants and custom rules.
-2. Check every referenced global skill link and fix broken symlinks.
-3. Compare `.agents/skills/changelog/SKILL.md` and
+2. Check GitHub default-branch rules (`gh api repos/<owner>/<repo>/rules/branches/<default-branch>`)
+   and add the `deletion` + `non_fast_forward` ruleset from Step 2 if missing.
+3. Check every referenced global skill link and fix broken symlinks.
+4. Compare `.agents/skills/changelog/SKILL.md` and
    `.agents/skills/publish-release/SKILL.md` against current manifests, version files,
    and `.github/workflows/`; update stale paths, commands, or artifact names.
-4. Remove copied copies of unchanging global skills only after confirming the global link
+5. Remove copied copies of unchanging global skills only after confirming the global link
    is present and referenced in `AGENTS.md`.
 
-## Step 6: Verify before reporting done
+## Step 7: Verify before reporting done
 
 Run these checks before finishing onboarding:
-1. Every linked global skill resolves to a readable `SKILL.md`.
-2. Every repo-local file in `.agents/skills/*/SKILL.md` has valid YAML frontmatter
+1. Default-branch protection on GitHub enforces both `deletion` and `non_fast_forward`
+   (or the exact plan/permission limit is noted in the report).
+2. Every linked global skill resolves to a readable `SKILL.md`.
+3. Every repo-local file in `.agents/skills/*/SKILL.md` has valid YAML frontmatter
    (`name` matching its folder name and a clear `description`).
-3. Every file path and command named in `AGENTS.md` and `.agents/skills/*/SKILL.md`
+4. Every file path and command named in `AGENTS.md` and `.agents/skills/*/SKILL.md`
    exists in the repo (or is explicitly marked `TODO` for an unbuilt step).
-4. For public repositories, run the repo's secret/public-safety check (or grep for local
+5. For public repositories, run the repo's secret/public-safety check (or grep for local
    home paths, tokens, and private names) and confirm zero hits.
-5. Report back with a short table showing **Global linked skills**, **Repo-local skills
-   created/updated**, and any remaining `TODO` items.
+6. Report back with a short table showing **Default-branch protection**, **Global linked
+   skills**, **Repo-local skills created/updated**, and any remaining `TODO` items.
