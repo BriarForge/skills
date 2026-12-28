@@ -16,6 +16,9 @@ agents that load skills from a folder.
 | [`blood-animations`](blood-animations/SKILL.md) | Master animation and visual effects in Blood (anomalyco/blood): springs, easing, canvas Drift, particles, fluids, shaders, kinetic text, games and film-from-code, distilled from bloodshot, bloom, blood-bath, dapple, leech and other repos shared on X and GitHub. |
 | [`continuous-codebase-audit`](continuous-codebase-audit/SKILL.md) | Read every code file, fix and commit each broken, inconsistent, inefficient or unneeded thing, then start another audit pass and keep going until stopped. No sub-agents. |
 | [`research-security-audit`](research-security-audit/SKILL.md) | Source-grounded security audit of a codebase, with validated findings and a coverage ledger. |
+| [`design-principles`](design-principles/SKILL.md) | Distill a project's recurring yes/no decisions from git history into 5-7 durable, evidence-backed design principles so agents answer "which one would you pick?" consistently. |
+| [`project-goals`](project-goals/SKILL.md) | Define one measurable north-star number for the project and one metric per subsystem, with exact measurement methods and baselines, so agents answer "is this good enough?" and iterate. |
+| [`empirical-research`](empirical-research/SKILL.md) | Evaluate new asks against design principles and project goals, validate assumptions with a tiny empirical spike, feed findings back into those files, and calibrate autonomy with 5-decision blind holdout evals. |
 
 ## Install
 
@@ -33,6 +36,7 @@ ln -s "$PWD/skills/dev-grill-spec-driven" ~/.codex/skills/dev-grill-spec-driven
   [Spec-Driven Development with Coding Agents](https://learn.deeplearning.ai/courses/spec-driven-development-with-coding-agents/information) course. See its `references/sources.md`.
 - `research-dogfood` is adapted from [Hermes Agent](https://github.com/NousResearch/hermes-agent) (MIT).
 - `research-security-audit` is adapted from Cloudflare's security audit skill (MIT, see its `LICENSE`).
+- `design-principles`, `project-goals`, and `empirical-research` are inspired by [@poteto's three elemental agent skills](https://x.com/poteto) and [@Voxyz_ai's 3-page guide](https://x.com/Voxyz_ai).
 
 ## License
 
