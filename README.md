@@ -19,6 +19,7 @@ agents that load skills from a folder.
 | [`design-principles`](design-principles/SKILL.md) | Distill a project's recurring yes/no decisions from git history into 5-7 durable, evidence-backed design principles so agents answer "which one would you pick?" consistently. |
 | [`project-goals`](project-goals/SKILL.md) | Define one measurable north-star number for the project and one metric per subsystem, with exact measurement methods and baselines, so agents answer "is this good enough?" and iterate. |
 | [`empirical-research`](empirical-research/SKILL.md) | Evaluate new asks against design principles and project goals, validate assumptions with a tiny empirical spike, feed findings back into those files, and calibrate autonomy with 5-decision blind holdout evals. |
+| [`version-assignment`](version-assignment/SKILL.md) | Assign the next `x.y.z` Semantic Version before cutting a release by auditing both commit history and repository diffs (`x` major, `y` minor, `z` patch), with pre-1.0 guards, silent breaking-change checks, tag collision checks, and version-file alignment. |
 
 ## Install
 
